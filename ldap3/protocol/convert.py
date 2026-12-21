@@ -27,7 +27,7 @@ from pyasn1.error import PyAsn1Error
 from .. import SEQUENCE_TYPES, STRING_TYPES, get_config_parameter
 from ..core.exceptions import LDAPControlError, LDAPAttributeError, LDAPObjectClassError, LDAPInvalidValueError
 from ..protocol.rfc4511 import Controls, Control
-from ..utils.conv import to_raw, to_unicode, escape_filter_chars, is_filter_escaped
+from ..utils.conv import to_raw, to_unicode, escape_filter_chars, is_filter_escaped, ldap_escape_to_bytes
 from ..protocol.formatters.standard import find_attribute_validator
 
 
@@ -156,8 +156,10 @@ def validate_assertion_value(schema, name, value, auto_escape, auto_encode, vali
     if auto_escape:
         if '\\' in value and not is_filter_escaped(value):
             value = escape_filter_chars(value)
-    value = validate_attribute_value(schema, name, value, auto_encode, validator=validator, check_names=check_names)
-    return value
+    validated = validate_attribute_value(schema, name, value, auto_encode, validator=validator, check_names=check_names)
+    if validated == to_raw(value):  # no validator decoded the value, so decode the RFC 4515 escapes here
+        validated = ldap_escape_to_bytes(value)
+    return validated
 
 
 def validate_attribute_value(schema, name, value, auto_encode, validator=None, check_names=False):

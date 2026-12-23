@@ -102,6 +102,9 @@ class Server(object):
         else:
             self.host = host
 
+        if url_given and not self.ipc:  # a trailing slash is part of the URL, not of the host name
+            self.host = self.host.rstrip('/')
+
         if self.ipc:
             if str is bytes:  # Python 2
                 self.host = unquote(host[7:]).decode('utf-8')
@@ -142,7 +145,6 @@ class Server(object):
             raise LDAPInvalidServerError()
 
         if not self.ipc:
-            self.host.rstrip('/')
             if not use_ssl and not port:
                 port = 389
             elif use_ssl and not port:

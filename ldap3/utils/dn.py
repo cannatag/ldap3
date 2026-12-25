@@ -34,6 +34,22 @@ STATE_ESCAPE = 1
 STATE_ESCAPE_HEX = 2
 
 
+def _strip_attribute_value(value):
+    # Remove padding around an attribute value, but keep an escaped
+    # trailing space: in RFC 4514 it is part of the value itself.
+    value = value.lstrip()
+    while value.endswith(' '):
+        backslashes = 0
+        index = len(value) - 2
+        while index >= 0 and value[index] == '\\':
+            backslashes += 1
+            index -= 1
+        if backslashes % 2 == 1:
+            break
+        value = value[:-1]
+    return value
+
+
 def _add_ava(ava, decompose, remove_space, space_around_equal):
     if not ava:
         return ''
@@ -42,12 +58,12 @@ def _add_ava(ava, decompose, remove_space, space_around_equal):
     attr_name, _, value = ava.partition('=')
     if decompose:
         if remove_space:
-            component = (attr_name.strip(), value.strip())
+            component = (attr_name.strip(), _strip_attribute_value(value))
         else:
             component = (attr_name, value)
     else:
         if remove_space:
-            component = attr_name.strip() + space + '=' + space + value.strip()
+            component = attr_name.strip() + space + '=' + space + _strip_attribute_value(value)
         else:
             component = attr_name + space + '=' + space + value
 
@@ -156,7 +172,7 @@ def _split_ava(ava, escape=False, strip=True):
             # attribute_type1 = ava[0:equal].strip() if strip else ava[0:equal]
             if strip:
                 attribute_type = ava[0:equal].strip()
-                attribute_value = _escape_attribute_value(ava[equal + 1:].strip()) if escape else ava[equal + 1:].strip()
+                attribute_value = _escape_attribute_value(_strip_attribute_value(ava[equal + 1:])) if escape else _strip_attribute_value(ava[equal + 1:])
             else:
                 attribute_type = ava[0:equal]
                 attribute_value = _escape_attribute_value(ava[equal + 1:]) if escape else ava[equal + 1:]

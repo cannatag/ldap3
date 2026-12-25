@@ -203,3 +203,12 @@ class Test(unittest.TestCase):
         self.assertEqual([('a', 'b', 'x'), ('a', 'b', 'x')], [('a', 'b', 'x'), ('a', 'b', 'x')])
         self.assertNotEqual([('a', 'b', 'x'), ('a', 'b', 'x')], [('a', 'b', 'x'), ('a', 'b', 'y')])
         self.assertNotEqual([('1')], [(1)])
+
+    def test_parse_dn_strip_escaped_trailing_space(self):
+        parsed = p('cn=John Doe\\ , o=github', strip=True)
+        self.assertEqual(parsed[0], ('cn', 'John Doe\\ ', ','))
+        self.assertEqual(parsed[1], ('o', 'github', ''))
+
+    def test_parse_dn_strip_unescaped_trailing_space(self):
+        parsed = p('cn=John Doe , o=github', strip=True)
+        self.assertEqual(parsed[0], ('cn', 'John Doe', ','))
